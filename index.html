@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>My Guitar Tabs</title>
+<style>
+:root{font-family:system-ui,'Yu Gothic',sans-serif;color:#e8edf5;background:#101827}*{box-sizing:border-box}body{margin:0}header{padding:18px 24px;background:#182438;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}h1{font-size:21px;margin:0}button,.button{border:0;border-radius:8px;padding:10px 13px;background:#4b8fe8;color:white;cursor:pointer;font:inherit}button.secondary{background:#34445e}button.danger{background:#a84552}button:disabled{opacity:.5;cursor:default}input,textarea{background:#0e1725;color:#fff;border:1px solid #485771;border-radius:7px;padding:10px;font:inherit;width:100%}label{display:block;font-size:13px;margin-bottom:5px;color:#c5d4e8}main{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 70px)}aside{border-right:1px solid #34445e;padding:18px;background:#152033}section{padding:22px;min-width:0}.stack{display:grid;gap:12px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.song{width:100%;text-align:left;background:#23334a;margin:5px 0}.song.active{outline:2px solid #79b5ff}.muted{color:#a8bad2;font-size:13px}.panel{background:#1b2a40;border-radius:12px;padding:17px;margin-bottom:18px}.viewer{background:#e9edf3;color:#182438;min-height:250px;border-radius:10px;padding:14px;text-align:center;overflow:auto}.viewer.fixed75{height:75vh;min-height:0;overflow-y:auto}.viewmode button.active{outline:2px solid #79b5ff;background:#2f6fb8}.viewer img{display:block;margin:0 auto 14px;max-width:100%;height:auto}.viewer iframe{width:100%;height:78vh;border:0;background:white}.viewer .page{margin:0 auto 16px;max-width:100%}.hidden{display:none!important}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.notice{padding:12px;background:#283e57;border-radius:8px;font-size:13px}.fileline{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px;border-bottom:1px solid #3b4b62;word-break:break-all}a{color:#94c5ff}#status{font-size:13px;color:#9ee0b3}#fileInput{padding:8px}.scrollbox{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:10px 0 14px;padding:10px;background:#24354d;border-radius:9px}.scrollbox input[type=range]{width:220px}.countdown{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45);z-index:9999;font-size:min(30vw,180px);font-weight:700;color:white;text-shadow:0 3px 20px #000}.countdown.hidden{display:none!important} @media(max-width:780px){main{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid #34445e}section{padding:14px}}
+
+.cloud-controls{display:grid;gap:9px}.cloud-controls .toolbar input{width:auto;flex:1;min-width:150px}.cloud-status{font-size:13px;line-height:1.6;color:#b9d4f2}.cloud-help{font-size:12px;line-height:1.6}.cloud-controls button{min-height:42px}@media(max-width:780px){.row{grid-template-columns:1fr}.cloud-controls input{min-width:0}.cloud-controls .toolbar{align-items:stretch}.cloud-controls .toolbar button{flex:1}}
+</style></head><body>
+<header><h1>🎸 My Guitar Tabs <small class="muted">個人用・クラウド同期対応楽譜帳</small></h1><div class="toolbar"><button id="exportBtn" class="secondary">バックアップ保存</button><button id="importBtn" class="secondary">バックアップ復元</button><input type="file" id="backupInput" accept=".json,application/json" hidden></div></header>
+<main><aside><div class="stack"><details class="panel" id="cloudPanel"><summary><strong>☁ クラウド同期・アカウント</strong></summary>
+<div class="cloud-controls" style="margin-top:12px">
+<div class="notice cloud-help">最初にSupabaseの準備が必要です。端末間で同じメールアドレスでログインします。ログイン前は従来どおり端末内だけに保存されます。</div>
+<details><summary>初回設定：接続先を登録</summary><div class="stack" style="margin-top:9px"><label for="sbUrl">Supabase Project URL</label><input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"><label for="sbKey">Publishable key または anon public key</label><input id="sbKey" type="text" placeholder="sb_publishable_... または eyJ..." autocomplete="off"><button id="saveCloudConfig" class="secondary">接続設定を保存</button><div class="muted">service_role / secret key は入力しないでください。設定値はこの端末に保存されます。</div></div></details>
+<div id="cloudLoggedOut"><label for="cloudEmail">メールアドレス</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="example@example.com"><label for="cloudPassword">パスワード（6文字以上）</label><input id="cloudPassword" type="password" autocomplete="current-password"><div class="toolbar"><button id="cloudLogin">ログイン</button><button id="cloudSignup" class="secondary">新規登録</button></div></div>
+<div id="cloudLoggedIn" class="hidden"><div id="cloudUser" class="muted"></div><div class="toolbar"><button id="cloudUpload">この端末 → クラウド</button><button id="cloudDownload" class="secondary">クラウド → この端末</button></div><div class="toolbar"><button id="cloudCheck" class="secondary">更新を確認</button><button id="cloudLogout" class="secondary">ログアウト</button></div><div class="muted">同期後の変更は自動送信します（オンライン時）。別端末の変更は画面復帰時などに確認します。同時編集時は競合として停止します。</div></div>
+<div class="cloud-status" id="cloudState" role="status">接続先未設定：ローカル保存のみ</div>
+</div></details><button id="newBtn">＋ 新しい曲</button><input id="search" placeholder="曲名・アーティストを検索" aria-label="検索"><div id="songs"></div><div class="notice">データは端末内に保存されます。クラウド同期を設定すると他端末へ共有できます。同期とは別に「バックアップ保存」を定期的に行ってください。PDF表示はブラウザ内蔵機能を使用します。</div><div id="status" role="status"></div><details id="restoreDiag" class="notice" style="display:none"><summary>復元診断</summary><pre id="restoreLog" style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre></details></div></aside>
+<section><div id="empty" class="panel">左の「＋ 新しい曲」から曲を登録してください。画像とPDFを複数登録できます。</div><div id="editor" class="hidden"><div class="panel stack"><div class="row"><div><label for="title">曲名 *</label><input id="title" maxlength="200"></div><div><label for="artist">アーティスト</label><input id="artist" maxlength="200"></div></div><div><label for="youtube">YouTube動画URL（任意）</label><input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=..."></div><div><label for="notes">メモ（カポ・チューニング等）</label><textarea id="notes" rows="2"></textarea></div><div class="toolbar"><button id="saveBtn">曲情報を保存</button><button id="deleteBtn" class="danger">曲を削除</button><a id="youtubeLink" class="hidden" target="_blank" rel="noopener noreferrer">元動画を開く</a></div></div>
+<div class="panel stack"><label for="fileInput">TAB譜の画像・PDFを追加（複数選択可）</label><input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp,application/pdf" multiple><details id="fileDetails"><summary id="fileSummary">登録ファイル 0件</summary><div id="fileList" style="margin-top:10px"></div></details></div>
+<div class="panel"><div class="toolbar" style="margin-bottom:12px"><strong>楽譜ビューアー</strong><button class="secondary" id="fitBtn">幅に合わせる</button><button class="secondary" id="zoomOut">－</button><span id="zoomLabel">100%</span><button class="secondary" id="zoomIn">＋</button></div><div class="toolbar viewmode" style="margin:0 0 10px"><strong>表示モード</strong><button id="modeFixed" class="secondary active">固定75vh</button><button id="modeLong" class="secondary">縦長モード</button></div><div class="scrollbox"><label style="margin:0">自動スクロール速度 <strong><span id="scrollSpeedLabel">35</span> px/秒</strong></label><input id="scrollSpeed" type="range" min="5" max="120" step="1" value="35"><button id="scrollStart">▶ 3秒後に開始</button><button id="scrollStop" class="secondary" disabled>⏸ 停止</button></div><div class="viewer fixed75" id="viewer"><span class="muted">楽譜ファイルを登録すると表示されます。</span></div></div></div></section></main><div id="countdown" class="countdown hidden" aria-live="assertive"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);let db,currentId=null,zoom=1,urls=[];let scrollRAF=null,scrollLast=0,scrollCarry=0,countdownTimer=null,countdownActive=false,viewMode='fixed';
+const req=p=>new Promise((resolve,reject)=>{p.onsuccess=()=>resolve(p.result);p.onerror=()=>reject(p.error)});
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store)}
+async function all(store){return req(tx(store).getAll())}
+async function get(store,id){return req(tx(store).get(id))}
+async function put(store,obj){let result=await req(tx(store,'readwrite').put(obj));queueCloudSync();return result}
+async function del(store,id){let result=await req(tx(store,'readwrite').delete(id));queueCloudSync();return result}
+function message(t){$('status').textContent=t;setTimeout(()=>{if($('status').textContent===t)$('status').textContent=''},6000)}
+function uid(){return crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random().toString(36).slice(2)}
+function validYoutube(s){if(!s)return true;try{let u=new URL(s);return u.protocol==='https:'&&(['youtube.com','www.youtube.com','m.youtube.com','youtu.be','www.youtu.be'].includes(u.hostname))}catch{return false}}
+function clearUrls(){for(const u of urls)URL.revokeObjectURL(u);urls=[]}
+function blobUrl(blob){let u=URL.createObjectURL(blob);urls.push(u);return u}
+async function list(){let songs=(await all('songs')).sort((a,b)=>b.updated-a.updated);let q=$('search').value.toLowerCase();$('songs').replaceChildren();for(let s of songs.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q))){let b=document.createElement('button');b.className='song'+(s.id===currentId?' active':'');b.textContent=s.title+(s.artist?' — '+s.artist:'');b.onclick=()=>openSong(s.id);$('songs').append(b)}if(!songs.length){let p=document.createElement('p');p.className='muted';p.textContent='登録曲はまだありません';$('songs').append(p)}}
+async function openSong(id){stopAutoScroll();currentId=id;let s=await get('songs',id);if(!s){currentId=null;$('editor').classList.add('hidden');$('empty').classList.remove('hidden');await list();return}$('empty').classList.add('hidden');$('editor').classList.remove('hidden');$('title').value=s.title;$('artist').value=s.artist||'';$('youtube').value=s.youtube||'';$('notes').value=s.notes||'';$('youtubeLink').classList.toggle('hidden',!s.youtube);if(s.youtube)$('youtubeLink').href=s.youtube;let sp=Number.isFinite(Number(s.scrollSpeed))?Number(s.scrollSpeed):35;$('scrollSpeed').value=Math.min(120,Math.max(5,sp));$('scrollSpeedLabel').textContent=$('scrollSpeed').value;zoom=1;await renderFiles();await list()}
+async function save(){let title=$('title').value.trim(),youtube=$('youtube').value.trim();if(!title){alert('曲名を入力してください');return}if(!validYoutube(youtube)){alert('YouTubeのHTTPS URLを入力してください');return}let prev=currentId?await get('songs',currentId):null;let s={id:currentId||uid(),title,artist:$('artist').value.trim(),youtube,notes:$('notes').value,scrollSpeed:(prev?.scrollSpeed ?? (Number($('scrollSpeed').value)||35)),updated:Date.now(),created:prev?.created||Date.now()};await put('songs',s);await openSong(s.id);message('曲情報を保存しました')}
+async function renderFiles(){clearUrls();let fs=(await all('files')).filter(f=>f.songId===currentId).sort((a,b)=>a.order-b.order);$('fileList').replaceChildren();$('viewer').replaceChildren();if($('fileSummary'))$('fileSummary').textContent='登録ファイル '+fs.length+'件';for(let f of fs){let line=document.createElement('div');line.className='fileline';let name=document.createElement('span');name.textContent=f.name;let controls=document.createElement('div');controls.className='toolbar';for(let [symbol,delta] of [['↑',-1],['↓',1]]){let b=document.createElement('button');b.className='secondary';b.textContent=symbol;b.title='順序を変更';b.onclick=async()=>{let i=fs.findIndex(x=>x.id===f.id),j=i+delta;if(j<0||j>=fs.length)return;[fs[i].order,fs[j].order]=[fs[j].order,fs[i].order];await put('files',fs[i]);await put('files',fs[j]);await renderFiles()};controls.append(b)}let remove=document.createElement('button');remove.className='danger';remove.textContent='削除';remove.onclick=async()=>{if(confirm('このファイルを削除しますか？')){await del('files',f.id);await renderFiles()}};controls.append(remove);line.append(name,controls);$('fileList').append(line);
+let url=blobUrl(f.blob);if(f.type==='application/pdf'){let box=document.createElement('div');box.className='page';let label=document.createElement('p');label.textContent='PDF: '+f.name;let frame=document.createElement('iframe');frame.title=f.name;frame.src=url+'#toolbar=1';box.append(label,frame);$('viewer').append(box)}else{let img=document.createElement('img');img.alt=f.name;img.src=url;img.dataset.kind='image';$('viewer').append(img)}}if(!fs.length){let p=document.createElement('p');p.textContent='楽譜が登録されていません';$('viewer').append(p)}applyZoom()}
+function applyZoom(){let pct=Math.round(zoom*100);$('zoomLabel').textContent=pct+'%';for(let img of $('viewer').querySelectorAll('img')){img.style.width=zoom===1?'100%':pct+'%';img.style.maxWidth=zoom===1?'100%':'none'}}
+async function addFiles(e){if(!currentId){alert('先に曲を保存してください');return}let chosen=[...e.target.files],existing=(await all('files')).filter(f=>f.songId===currentId);let order=Math.max(-1,...existing.map(f=>f.order));for(let file of chosen){if(!['image/png','image/jpeg','image/webp','application/pdf'].includes(file.type)){alert('非対応のファイル: '+file.name);continue}if(file.size>35*1024*1024){alert('35MBを超えるファイルは登録できません: '+file.name);continue}await put('files',{id:uid(),songId:currentId,name:file.name,type:file.type,blob:file,order:++order})}e.target.value='';await renderFiles();message('楽譜を登録しました')}
+function download(blob,name){let u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+function toBase64(blob){return new Promise((resolve,reject)=>{let r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(blob)})}
+function fromBase64(b64,type){let bin=atob(b64),parts=[];for(let i=0;i<bin.length;i+=8192){let slice=bin.slice(i,i+8192),bytes=new Uint8Array(slice.length);for(let j=0;j<slice.length;j++)bytes[j]=slice.charCodeAt(j);parts.push(bytes)}return new Blob(parts,{type})}
+async function exportBackup(){try{let songs=await all('songs'),files=await all('files');let packed=[];for(let f of files)packed.push({id:f.id,songId:f.songId,name:f.name,type:f.type,order:f.order,data:await toBase64(f.blob)});let payload={app:'my-guitar-tabs',version:1,exportedAt:new Date().toISOString(),songs,files:packed};download(new Blob([JSON.stringify(payload)],{type:'application/json'}),'guitar-tabs-backup-'+new Date().toISOString().slice(0,10)+'.json');message('バックアップを作成しました')}catch(e){alert('バックアップ失敗: '+e.message)}}
+
+function restoreLog(lines){
+  let box=$('restoreDiag'),pre=$('restoreLog');
+  if(!box||!pre)return;
+  let a=Array.isArray(lines)?lines:[String(lines)];
+  pre.textContent=a.join('\n');
+  box.style.display='block';
+  box.open=true;
+}
+function cleanBase64(s){
+  if(typeof s!=='string')return '';
+  let v=s.trim();
+  if(v.startsWith('data:')){
+    let comma=v.indexOf(',');
+    if(comma>=0)v=v.slice(comma+1);
+  }
+  // 改行・空白除去、URL-safe Base64も通常形式へ寄せる
+  v=v.replace(/\s+/g,'').replace(/-/g,'+').replace(/_/g,'/');
+  while(v.length%4)v+='=';
+  return v;
+}
+function guessMime(name,type,data){
+  if(typeof type==='string'&&type)return type.toLowerCase();
+  if(typeof data==='string'&&data.startsWith('data:')){
+    let m=data.match(/^data:([^;,]+)/i);
+    if(m)return m[1].toLowerCase();
+  }
+  let n=String(name||'').toLowerCase();
+  if(n.endsWith('.png'))return'image/png';
+  if(n.endsWith('.jpg')||n.endsWith('.jpeg'))return'image/jpeg';
+  if(n.endsWith('.webp'))return'image/webp';
+  if(n.endsWith('.pdf'))return'application/pdf';
+  return '';
+}
+function decodeBackupBlob(entry,index){
+  let raw =
+    typeof entry.data==='string' ? entry.data :
+    typeof entry.base64==='string' ? entry.base64 :
+    typeof entry.dataUrl==='string' ? entry.dataUrl :
+    typeof entry.dataURL==='string' ? entry.dataURL : '';
+
+  if(!raw)throw Error('ファイル'+(index+1)+'「'+(entry.name||'名称未設定')+'」に画像/PDF本体のデータがありません');
+
+  let type=guessMime(entry.name,entry.type,raw);
+  if(!['image/png','image/jpeg','image/webp','application/pdf'].includes(type)){
+    throw Error('ファイル'+(index+1)+'「'+(entry.name||'名称未設定')+'」の形式を判定できません');
+  }
+
+  let b64=cleanBase64(raw);
+  if(!b64)throw Error('ファイル'+(index+1)+'のBase64データが空です');
+
+  let bin;
+  try{ bin=atob(b64); }
+  catch(err){ throw Error('ファイル'+(index+1)+'「'+(entry.name||'名称未設定')+'」のBase64を解読できません'); }
+
+  let bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return {blob:new Blob([bytes],{type}),type};
+}
+async function clearStoreSafe(name){
+  return new Promise((resolve,reject)=>{
+    let t;
+    try{t=db.transaction(name,'readwrite')}
+    catch(err){reject(err);return}
+    let r=t.objectStore(name).clear();
+    r.onerror=()=>reject(r.error||Error(name+' の削除に失敗しました'));
+    t.oncomplete=()=>resolve();
+    t.onerror=()=>reject(t.error||Error(name+' のトランザクションで失敗しました'));
+    t.onabort=()=>reject(t.error||Error(name+' のトランザクションが中断されました'));
+  });
+}
+async function putManySafe(name,items,onProgress){
+  for(let i=0;i<items.length;i++){
+    await new Promise((resolve,reject)=>{
+      let t;
+      try{t=db.transaction(name,'readwrite')}
+      catch(err){reject(err);return}
+      let r=t.objectStore(name).put(items[i]);
+      r.onerror=()=>reject(r.error||Error(name+' の書き込みに失敗しました'));
+      t.oncomplete=()=>resolve();
+      t.onerror=()=>reject(t.error||Error(name+' の保存トランザクションで失敗しました'));
+      t.onabort=()=>reject(t.error||Error(name+' の保存が中断されました'));
+    });
+    if(onProgress)onProgress(i+1,items.length);
+  }
+}
+
+async function importBackup(e){
+  let selected=e.target.files&&e.target.files[0];
+  e.target.value='';
+  if(!selected)return;
+
+  let diag=[
+    '復元開始: '+selected.name,
+    'ファイルサイズ: '+selected.size.toLocaleString()+' bytes'
+  ];
+  restoreLog(diag);
+
+  try{
+    let rawText;
+    try{
+      rawText=await selected.text();
+      diag.push('JSON読み込み: OK');
+      diag.push('JSON文字数: '+rawText.length.toLocaleString());
+      restoreLog(diag);
+    }catch(err){
+      throw Error('バックアップファイルを文字として読み込めません: '+(err.message||err));
+    }
+
+    let data;
+    try{
+      data=JSON.parse(rawText);
+      diag.push('JSON解析: OK');
+      restoreLog(diag);
+    }catch(err){
+      throw Error('JSONとして解析できません。ファイルが途中で壊れている可能性があります');
+    }
+
+    // 初期版は app/version/songs/files を持つ。
+    // 後続版や手作業での差異にも耐えるよう、songs/files を最優先で判定する。
+    if(!data||!Array.isArray(data.songs)||!Array.isArray(data.files)){
+      throw Error('songs または files 配列が見つかりません。My Guitar Tabsのバックアップではない可能性があります');
+    }
+    if(data.app && data.app!=='my-guitar-tabs'){
+      diag.push('警告: app値が想定外 ('+String(data.app)+')。内容を検証して続行します');
+    }
+    if(data.version!==undefined && data.version!==1){
+      diag.push('警告: version='+String(data.version)+'。初期版以外として互換復元を試みます');
+    }
+
+    diag.push('曲数: '+data.songs.length);
+    diag.push('ファイル数: '+data.files.length);
+    restoreLog(diag);
+
+    let songMap=new Map();
+    let songs=[];
+    for(let i=0;i<data.songs.length;i++){
+      let s=data.songs[i];
+      if(!s||typeof s!=='object')throw Error('曲'+(i+1)+'の情報がオブジェクトではありません');
+
+      let id = s.id!==undefined && s.id!==null && String(s.id)!=='' ? String(s.id) : uid();
+      if(songMap.has(id)){
+        let old=id;
+        id=uid();
+        diag.push('警告: 曲ID重複 '+old+' → 新IDを付与');
+      }
+
+      let title = typeof s.title==='string' && s.title.trim() ? s.title : '名称未設定の曲';
+      let song={
+        ...s,
+        id,
+        title,
+        artist:typeof s.artist==='string'?s.artist:'',
+        youtube:typeof s.youtube==='string'&&validYoutube(s.youtube)?s.youtube:'',
+        notes:typeof s.notes==='string'?s.notes:'',
+        created:Number.isFinite(Number(s.created))?Number(s.created):Date.now(),
+        updated:Number.isFinite(Number(s.updated))?Number(s.updated):Date.now()
+      };
+      songs.push(song);
+      songMap.set(String(s.id??id),id);
+      songMap.set(id,id);
+    }
+
+    let files=[];
+    let usedFileIds=new Set();
+    for(let i=0;i<data.files.length;i++){
+      let f=data.files[i];
+      if(!f||typeof f!=='object')throw Error('ファイル'+(i+1)+'の情報がオブジェクトではありません');
+
+      let originalSongId=String(f.songId??'');
+      let songId=songMap.get(originalSongId);
+      if(!songId){
+        throw Error('ファイル'+(i+1)+'「'+(f.name||'名称未設定')+'」の対応曲が見つかりません (songId='+originalSongId+')');
+      }
+
+      let decoded=decodeBackupBlob(f,i);
+      let id=f.id!==undefined&&f.id!==null&&String(f.id)!==''?String(f.id):uid();
+      if(usedFileIds.has(id))id=uid();
+      usedFileIds.add(id);
+
+      files.push({
+        id,
+        songId,
+        name:typeof f.name==='string'&&f.name?f.name:'名称未設定',
+        type:decoded.type,
+        order:Number.isFinite(Number(f.order))?Number(f.order):i,
+        blob:decoded.blob
+      });
+    }
+
+    let decodedBytes=files.reduce((n,f)=>n+(f.blob?.size||0),0);
+    diag.push('画像/PDFデコード: OK ('+decodedBytes.toLocaleString()+' bytes)');
+    restoreLog(diag);
+
+    if(navigator.storage&&navigator.storage.estimate){
+      try{
+        let est=await navigator.storage.estimate();
+        let quota=est.quota||0,usage=est.usage||0,free=Math.max(0,quota-usage);
+        diag.push('ブラウザ保存領域: 使用 '+usage.toLocaleString()+' / 上限 '+quota.toLocaleString()+' bytes');
+        if(quota&&decodedBytes>free){
+          diag.push('警告: 復元データが空き容量を超える可能性があります');
+        }
+        restoreLog(diag);
+      }catch{}
+    }
+
+    // ファイル選択そのものを復元開始の意思表示とみなし、
+    // ブラウザ依存の confirm() は使用しない。
+    // confirm() は file:// 直開きや一部ブラウザ設定で
+    // キャンセル扱い・非表示になることがあるため。
+    diag.push('復元内容の検証完了: '+songs.length+'曲・'+files.length+'ファイル');
+    diag.push('復元処理を開始します');
+    restoreLog(diag);
+
+    diag.push('既存ファイル削除中...');
+    $('status').textContent='復元を開始しています...';
+    restoreLog(diag);
+    await clearStoreSafe('files');
+
+    diag.push('既存曲削除中...');
+    restoreLog(diag);
+    await clearStoreSafe('songs');
+
+    diag.push('曲を書き込み中...');
+    restoreLog(diag);
+    await putManySafe('songs',songs,(n,total)=>{
+      $('status').textContent='曲を復元中 '+n+'/'+total;
+    });
+
+    diag.push('画像/PDFを書き込み中...');
+    restoreLog(diag);
+    await putManySafe('files',files,(n,total)=>{
+      $('status').textContent='画像/PDFを復元中 '+n+'/'+total;
+    });
+
+    // 保存後に実データを再読込して検証
+    let verifySongs=await all('songs');
+    let verifyFiles=await all('files');
+    if(verifySongs.length!==songs.length||verifyFiles.length!==files.length){
+      throw Error(
+        '保存後の件数確認に失敗しました。予定: '+
+        songs.length+'曲/'+files.length+'ファイル、実際: '+
+        verifySongs.length+'曲/'+verifyFiles.length+'ファイル'
+      );
+    }
+
+    diag.push('IndexedDB書き込み: OK');
+    diag.push('保存後検証: OK');
+    diag.push('復元完了');
+    restoreLog(diag);
+
+    currentId=null;
+    clearUrls();
+    await list();
+
+    if(songs.length){
+      await openSong(songs[0].id);
+    }else{
+      $('editor').classList.add('hidden');
+      $('empty').classList.remove('hidden');
+      $('fileList').replaceChildren();
+      $('viewer').replaceChildren();
+    }
+
+    message('復元完了: '+songs.length+'曲・'+files.length+'ファイル');
+    queueCloudSync();
+    return true;
+  }catch(err){
+    let name=err&&err.name?err.name:'Error';
+    let msg=err&&err.message?err.message:String(err);
+    diag.push('失敗 ['+name+']: '+msg);
+
+    if(name==='QuotaExceededError'){
+      diag.push('原因候補: ブラウザの保存容量不足です');
+    }else if(name==='DataError'){
+      diag.push('原因候補: IndexedDBへ保存するキーまたはデータ形式が不正です');
+    }else if(name==='InvalidStateError'||name==='TransactionInactiveError'){
+      diag.push('原因候補: IndexedDBトランザクションが無効になりました');
+    }else if(name==='SecurityError'){
+      diag.push('原因候補: file:// 直開き時のブラウザ保存制限です');
+    }
+
+    restoreLog(diag);
+    console.error('Backup restore failed:',err);
+    $('status').textContent='復元失敗';
+    alert('復元できません。\n\n'+msg+'\n\n左側の「復元診断」に詳細を表示しました。');
+    return false;
+  }
+}
+
+async function saveScrollSpeed(){
+  if(!currentId)return;
+  let s=await get('songs',currentId);
+  if(!s)return;
+  s.scrollSpeed=Number($('scrollSpeed').value)||35;
+  s.updated=Date.now();
+  await put('songs',s);
+}
+function updateScrollButtons(running){
+  $('scrollStart').disabled=running||countdownActive;
+  $('scrollStop').disabled=!running&&!countdownActive;
+}
+function stopAutoScroll(){
+  if(scrollRAF!==null){cancelAnimationFrame(scrollRAF);scrollRAF=null}
+  scrollLast=0;scrollCarry=0;
+  if(countdownTimer){clearInterval(countdownTimer);countdownTimer=null}
+  countdownActive=false;
+  if($('countdown')){$('countdown').classList.add('hidden');$('countdown').textContent=''}
+  if($('scrollStart')&&$('scrollStop'))updateScrollButtons(false)
+}
+function scrollStep(ts){
+  if(scrollRAF===null)return;
+  if(!scrollLast)scrollLast=ts;
+  let dt=Math.min(100,ts-scrollLast)/1000;
+  scrollLast=ts;
+  let speed=Number($('scrollSpeed').value)||35;
+  scrollCarry+=speed*dt;
+  let move=Math.floor(scrollCarry);
+
+  if(move>=1){
+    if(viewMode==='fixed'){
+      $('viewer').scrollTop+=move;
+    }else{
+      window.scrollBy(0,move);
+    }
+    scrollCarry-=move;
+  }
+
+  let atBottom;
+  if(viewMode==='fixed'){
+    let v=$('viewer');
+    atBottom=v.scrollTop+v.clientHeight>=v.scrollHeight-2;
+  }else{
+    let doc=document.documentElement;
+    atBottom=window.scrollY+window.innerHeight>=doc.scrollHeight-2;
+  }
+
+  if(atBottom){
+    stopAutoScroll();
+    message('楽譜の末尾まで到達しました');
+    return;
+  }
+  scrollRAF=requestAnimationFrame(scrollStep)
+}
+function setViewMode(mode){
+  stopAutoScroll();
+  viewMode=mode==='long'?'long':'fixed';
+
+  if(viewMode==='fixed'){
+    $('viewer').classList.add('fixed75');
+    $('modeFixed').classList.add('active');
+    $('modeLong').classList.remove('active');
+  }else{
+    $('viewer').classList.remove('fixed75');
+    $('modeFixed').classList.remove('active');
+    $('modeLong').classList.add('active');
+  }
+}
+
+function beginAutoScroll(){
+  if(scrollRAF!==null)return;
+  scrollLast=0;scrollCarry=0;
+  scrollRAF=requestAnimationFrame(scrollStep);
+  updateScrollButtons(true)
+}
+function startCountdown(){
+  stopAutoScroll();
+  countdownActive=true;
+  $('scrollStart').disabled=true;
+  $('scrollStop').disabled=false;
+  let n=3;
+  $('countdown').textContent=n;
+  $('countdown').classList.remove('hidden');
+  countdownTimer=setInterval(()=>{
+    n--;
+    if(n>0){$('countdown').textContent=n;return}
+    clearInterval(countdownTimer);countdownTimer=null;countdownActive=false;
+    $('countdown').classList.add('hidden');$('countdown').textContent='';
+    beginAutoScroll()
+  },1000)
+}
+
+async function init(){if(!('indexedDB' in window)){$('status').textContent='このブラウザはIndexedDBに対応していません';return}db=await new Promise((resolve,reject)=>{let r=indexedDB.open('my-guitar-tabs-db',1);r.onupgradeneeded=()=>{let d=r.result;if(!d.objectStoreNames.contains('songs'))d.createObjectStore('songs',{keyPath:'id'});if(!d.objectStoreNames.contains('files'))d.createObjectStore('files',{keyPath:'id'})};r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)});$('newBtn').onclick=async()=>{let id=uid();await put('songs',{id,title:'新しい曲',artist:'',youtube:'',notes:'',scrollSpeed:35,created:Date.now(),updated:Date.now()});await openSong(id);$('title').focus();$('title').select()};$('saveBtn').onclick=()=>save().catch(e=>alert(e.message));let deleteArmed=false,deleteTimer=null;
+$('deleteBtn').onclick=async()=>{
+  if(!currentId)return;
+
+  if(!deleteArmed){
+    deleteArmed=true;
+    $('deleteBtn').textContent='もう一度押して削除';
+    $('deleteBtn').title='5秒以内にもう一度押すと削除します';
+    message('削除する場合は、5秒以内にもう一度「曲を削除」を押してください');
+
+    clearTimeout(deleteTimer);
+    deleteTimer=setTimeout(()=>{
+      deleteArmed=false;
+      $('deleteBtn').textContent='曲を削除';
+      $('deleteBtn').title='';
+    },5000);
+    return;
+  }
+
+  clearTimeout(deleteTimer);
+  deleteArmed=false;
+  $('deleteBtn').disabled=true;
+  $('deleteBtn').textContent='削除中...';
+
+  try{
+    let targetId=currentId;
+    let targetFiles=(await all('files')).filter(f=>f.songId===targetId);
+
+    for(let f of targetFiles)await del('files',f.id);
+    await del('songs',targetId);
+
+    currentId=null;
+    clearUrls();
+
+    $('editor').classList.add('hidden');
+    $('empty').classList.remove('hidden');
+    $('fileList').replaceChildren();
+    $('viewer').replaceChildren();
+
+    await list();
+
+    let remaining=await all('songs');
+    if(remaining.length){
+      remaining.sort((a,b)=>(b.updated||0)-(a.updated||0));
+      await openSong(remaining[0].id);
+    }
+
+    queueCloudSync();
+    message('曲を削除しました');
+  }catch(err){
+    console.error('Delete failed:',err);
+    alert('曲を削除できません: '+(err&&err.message?err.message:String(err)));
+  }finally{
+    $('deleteBtn').disabled=false;
+    $('deleteBtn').textContent='曲を削除';
+    $('deleteBtn').title='';
+  }
+};$('fileInput').onchange=e=>addFiles(e).catch(err=>alert('保存失敗: '+err.message));$('search').oninput=()=>list();$('fitBtn').onclick=()=>{zoom=1;applyZoom()};$('zoomIn').onclick=()=>{zoom=Math.min(3,zoom+.25);applyZoom()};$('zoomOut').onclick=()=>{zoom=Math.max(.25,zoom-.25);applyZoom()};$('exportBtn').onclick=exportBackup;$('importBtn').onclick=()=>$('backupInput').click();$('backupInput').onchange=importBackup;
+$('scrollSpeed').oninput=()=>{$('scrollSpeedLabel').textContent=$('scrollSpeed').value};
+$('scrollSpeed').onchange=()=>{saveScrollSpeed().then(()=>message('この曲のスクロール速度を保存しました')).catch(err=>alert('速度保存失敗: '+err.message))};
+$('scrollStart').onclick=startCountdown;
+$('scrollStop').onclick=stopAutoScroll;
+$('modeFixed').onclick=()=>setViewMode('fixed');
+$('modeLong').onclick=()=>setViewMode('long');setViewMode('fixed');await list();let songs=await all('songs');if(songs.length)await openSong(songs.sort((a,b)=>b.updated-a.updated)[0].id)}
+
+/* ---- クラウド同期: Supabase Auth + Private Storage ----
+   全楽譜帳を1つのJSONファイルとして保管。競合時は自動上書きを停止。
+   IndexedDBは従来どおり使用し、オフライン閲覧も可能。
+*/
+const CLOUD_BUCKET='guitar-sync';
+let cloudClient=null,cloudUser=null,cloudBase=null,cloudBusy=false,cloudTimer=null,cloudDirty=false,cloudRestoring=false,cloudConflict=false;
+let cloudLastCheck=0;
+function cloudNotice(s){$('cloudState').textContent=s}
+function cloudConfig(){return {url:localStorage.getItem('guitar_sb_url')||'',key:localStorage.getItem('guitar_sb_key')||''}}
+function cloudBaseKey(){return 'guitar_cloud_revision_'+(cloudUser?.id||'none')}
+function cloudDirtyKey(){return 'guitar_cloud_dirty_'+(cloudUser?.id||'none')}
+function queueCloudSync(){
+  if(cloudRestoring||!cloudClient||!cloudUser||cloudBase===null)return;
+  cloudDirty=true;localStorage.setItem(cloudDirtyKey(),'1');
+  if(cloudTimer)clearTimeout(cloudTimer);
+  cloudTimer=setTimeout(()=>{cloudTimer=null;autoUploadCloud().catch(e=>cloudNotice('自動送信できません: '+e.message))},1800);
+}
+function cloudFolder(){return cloudUser.id+'/guitar-tabs.json'}
+async function readCloud(){
+  if(!cloudClient||!cloudUser)throw Error('ログインしてください');
+  const {data,error}=await cloudClient.storage.from(CLOUD_BUCKET).download(cloudFolder());
+  if(error){if(/not found|does not exist|404|object not found/i.test(error.message||''))return null;throw error}
+  let result;
+  try{result=JSON.parse(await data.text())}catch{throw Error('クラウドデータがJSONとして読み取れません')}
+  if(!result||!Array.isArray(result.songs)||!Array.isArray(result.files))throw Error('クラウドデータの形式が不正です');
+  return result;
+}
+async function makeCloudSnapshot(){
+  const songs=await all('songs'),files=await all('files');
+  const packed=[];
+  for(const f of files)packed.push({id:f.id,songId:f.songId,name:f.name,type:f.type,order:f.order,data:await toBase64(f.blob)});
+  return {app:'my-guitar-tabs',version:1,exportedAt:new Date().toISOString(),cloudRevision:uid(),songs,files:packed};
+}
+function setCloudLoginUi(logged){
+  $('cloudLoggedOut').classList.toggle('hidden',logged);
+  $('cloudLoggedIn').classList.toggle('hidden',!logged);
+  $('cloudUser').textContent=logged?'ログイン中: '+cloudUser.email:'';
+}
+async function cloudRefreshSession(){
+  if(!cloudClient)return;
+  const {data,error}=await cloudClient.auth.getUser();
+  if(error&&!/missing auth session/i.test(error.message||''))cloudNotice('認証確認: '+error.message);
+  cloudUser=data?.user||null;
+  cloudBase=cloudUser?(localStorage.getItem(cloudBaseKey())||null):null;
+  cloudDirty=cloudUser?localStorage.getItem(cloudDirtyKey())==='1':false;
+  setCloudLoginUi(!!cloudUser);
+  if(cloudUser){cloudNotice('接続済み。更新を確認してください。');if(cloudDirty)await autoUploadCloud();else await checkCloudUpdates(true)}
+  else cloudNotice('未ログイン：端末内に保存します');
+}
+async function initCloud(){
+  const cfg=cloudConfig();$('sbUrl').value=cfg.url;$('sbKey').value=cfg.key;
+  if(!cfg.url||!cfg.key){cloudNotice('Supabase設定が未登録です。ローカル保存のみ利用可能');return}
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cfg.url)){cloudNotice('Project URLの形式を確認してください');return}
+  if(!window.supabase?.createClient){cloudNotice('クラウド用ライブラリを読めません。ネット接続を確認してください');return}
+  try{cloudClient=window.supabase.createClient(cfg.url.replace(/\/$/,''),cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    await cloudRefreshSession();
+  }catch(e){cloudNotice('接続設定エラー: '+e.message)}
+}
+async function uploadCloud({force=false,automatic=false}={}){
+  if(cloudBusy){cloudDirty=true;return false}
+  if(!cloudUser)throw Error('ログインしてください');
+  if(cloudConflict&&!force){cloudNotice('競合中。手動で「この端末 → クラウド」または「クラウド → この端末」を選んでください');return false}
+  cloudBusy=true;
+  try{
+    cloudNotice('クラウドの更新状態を確認中…');
+    const remote=await readCloud(),remoteRev=remote?.cloudRevision||null;
+    if(remote && remoteRev!==cloudBase && !force){
+      cloudConflict=true;
+      cloudNotice('競合を検出：別端末に新しい更新があります。自動上書きを止めました。手動で同期方向を選んでください。');return false;
+    }
+    if(!automatic && !force && remote && remoteRev!==cloudBase){return false}
+    if(force && remote && !confirm('クラウドの既存曲・楽譜を、この端末の内容で上書きします。続行しますか？'))return false;
+    const snapshot=await makeCloudSnapshot();
+    const json=JSON.stringify(snapshot),blob=new Blob([json],{type:'application/json'});
+    if(blob.size>45*1024*1024)throw Error('同期データが45MBを超えました。現在の一括同期方式では送信できません。楽譜を減らすか個別ファイル同期方式に変更してください');
+    cloudNotice('クラウドへ送信中… '+(blob.size/1048576).toFixed(1)+'MB');
+    const {error}=await cloudClient.storage.from(CLOUD_BUCKET).upload(cloudFolder(),blob,{contentType:'application/json',upsert:true,cacheControl:'0'});
+    if(error)throw error;
+    cloudBase=snapshot.cloudRevision;localStorage.setItem(cloudBaseKey(),cloudBase);cloudDirty=false;localStorage.removeItem(cloudDirtyKey());cloudConflict=false;
+    cloudNotice('同期完了：この端末 → クラウド（'+snapshot.songs.length+'曲 / '+snapshot.files.length+'ファイル）');return true;
+  }finally{cloudBusy=false;if(cloudDirty&&!cloudConflict&&cloudBase!==null){clearTimeout(cloudTimer);cloudTimer=setTimeout(()=>autoUploadCloud().catch(e=>cloudNotice(e.message)),2300)}}
+}
+async function autoUploadCloud(){
+  if(!cloudDirty||!navigator.onLine)return;
+  try{await uploadCloud({automatic:true})}catch(e){cloudNotice('変更は端末内に保存済み。クラウド送信失敗: '+e.message)}
+}
+async function restoreCloud(remote,{automatic=false}={}){
+  if(cloudBusy)return false;
+  if(!remote)return false;
+  if(!automatic&&!confirm('この端末の曲と楽譜をクラウドの内容で置き換えます。未送信の曲は失われます。先に「バックアップ保存」することをおすすめします。続けますか？'))return false;
+  cloudBusy=true;cloudRestoring=true;
+  try{
+    const file=new File([JSON.stringify(remote)],'cloud-backup.json',{type:'application/json'});
+    const ok=await importBackup({target:{files:[file],value:''}});
+    if(!ok)throw Error('復元処理が失敗しました。復元診断を確認してください');
+    cloudBase=remote.cloudRevision||null;
+    if(cloudBase)localStorage.setItem(cloudBaseKey(),cloudBase);
+    cloudDirty=false;localStorage.removeItem(cloudDirtyKey());cloudConflict=false;
+    cloudNotice('クラウドから取得しました（'+remote.songs.length+'曲 / '+remote.files.length+'ファイル）');return true;
+  }finally{cloudRestoring=false;cloudBusy=false}
+}
+async function checkCloudUpdates(first=false){
+  if(!cloudUser||cloudBusy||cloudDirty)return;
+  cloudLastCheck=Date.now();
+  try{
+    const remote=await readCloud();
+    if(!remote){cloudNotice('クラウドは空です。最初の端末で「この端末 → クラウド」を押してください');return}
+    const remoteRev=remote.cloudRevision||null;
+    if(cloudBase && remoteRev===cloudBase){cloudNotice('クラウドと同期済み');return}
+    const localCount=(await all('songs')).length;
+    if(localCount===0){await restoreCloud(remote,{automatic:true});return}
+    if(cloudBase&&!cloudConflict){await restoreCloud(remote,{automatic:true});return}
+    cloudConflict=true;
+    cloudNotice('クラウドに別のデータがあります。既存曲を保護するため自動取得は停止中。「クラウド → この端末」か「この端末 → クラウド」を選んでください');
+  }catch(e){cloudNotice('確認失敗: '+e.message)}
+}
+$('saveCloudConfig').onclick=()=>{
+  const url=$('sbUrl').value.trim(),key=$('sbKey').value.trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url))return alert('Project URLは https://xxxx.supabase.co の形式で入力してください');
+  if(!key||/service_role|sb_secret_/i.test(key))return alert('公開可能なPublishable key または anon keyのみ入力してください。秘密鍵は使用できません');
+  localStorage.setItem('guitar_sb_url',url.replace(/\/$/,''));localStorage.setItem('guitar_sb_key',key);
+  alert('接続先を保存しました。ページを再読み込みしてください');
+};
+$('cloudLogin').onclick=async()=>{
+  if(!cloudClient)return alert('最初に接続設定を保存し、ページを再読み込みしてください');
+  const {error}=await cloudClient.auth.signInWithPassword({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});
+  if(error)return alert('ログイン失敗: '+error.message);
+  $('cloudPassword').value='';await cloudRefreshSession()
+};
+$('cloudSignup').onclick=async()=>{
+  if(!cloudClient)return alert('最初に接続設定を保存し、ページを再読み込みしてください');
+  const {data,error}=await cloudClient.auth.signUp({email:$('cloudEmail').value.trim(),password:$('cloudPassword').value});
+  if(error)return alert('登録失敗: '+error.message);
+  alert(data.session?'登録できました。ログイン状態を確認します':'登録を受け付けました。届いた確認メールのリンクを開いてからログインしてください。');
+  $('cloudPassword').value='';await cloudRefreshSession()
+};
+$('cloudLogout').onclick=async()=>{
+  if(!cloudClient)return;
+  const {error}=await cloudClient.auth.signOut();if(error)return alert(error.message);
+  cloudUser=null;cloudBase=null;cloudDirty=false;cloudConflict=false;
+  clearTimeout(cloudTimer);setCloudLoginUi(false);cloudNotice('ログアウトしました（端末内のデータは残ります）')
+};
+$('cloudUpload').onclick=async()=>{
+  if(!cloudUser)return;
+  try{await uploadCloud({force:true})}catch(e){cloudNotice('送信失敗: '+e.message);alert(e.message)}
+};
+$('cloudDownload').onclick=async()=>{
+  try{const remote=await readCloud();if(!remote){alert('クラウドにデータがありません');return}await restoreCloud(remote)}catch(e){cloudNotice('取得失敗: '+e.message);alert(e.message)}
+};
+$('cloudCheck').onclick=async()=>{await checkCloudUpdates()};
+window.addEventListener('online',()=>{if(cloudDirty)autoUploadCloud();else checkCloudUpdates()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-cloudLastCheck>12000){if(cloudDirty)autoUploadCloud();else checkCloudUpdates()}});
+setInterval(()=>{if(!document.hidden&&cloudUser){if(cloudDirty)autoUploadCloud();else checkCloudUpdates()}},60000);
+
+init().then(initCloud).catch(e=>{$('status').textContent='初期化エラー: '+e.message});
+</script></body></html>

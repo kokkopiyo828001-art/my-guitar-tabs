@@ -10,8 +10,21 @@
 <div class="cloud-controls" style="margin-top:12px">
 <div class="notice cloud-help">最初にSupabaseの準備が必要です。端末間で同じメールアドレスでログインします。ログイン前は従来どおり端末内だけに保存されます。</div>
 <details><summary>初回設定：接続先を登録</summary><div class="stack" style="margin-top:9px"><label for="sbUrl">Supabase Project URL</label><input id="sbUrl" type="url" placeholder="https://xxxx.supabase.co" autocomplete="off"><label for="sbKey">Publishable key または anon public key</label><input id="sbKey" type="text" placeholder="sb_publishable_... または eyJ..." autocomplete="off"><button id="saveCloudConfig" class="secondary">接続設定を保存</button><div class="muted">service_role / secret key は入力しないでください。設定値はこの端末に保存されます。</div></div></details>
-<div id="cloudLoggedOut"><label for="cloudEmail">メールアドレス</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="example@example.com"><label for="cloudPassword">パスワード（6文字以上）</label><input id="cloudPassword" type="password" autocomplete="current-password"><div class="toolbar"><button id="cloudLogin">ログイン</button><button id="cloudSignup" class="secondary">新規登録</button></div></div>
-<div id="cloudLoggedIn" class="hidden"><div id="cloudUser" class="muted"></div><div class="toolbar"><button id="cloudUpload">この端末 → クラウド</button><button id="cloudDownload" class="secondary">クラウド → この端末</button></div><div class="toolbar"><button id="cloudCheck" class="secondary">更新を確認</button><button id="cloudLogout" class="secondary">ログアウト</button></div><div class="muted">同期後の変更は自動送信します（オンライン時）。別端末の変更は画面復帰時などに確認します。同時編集時は競合として停止します。</div></div>
+<div id="cloudLoggedOut"><label for="cloudEmail">メールアドレス</label><input id="cloudEmail" type="email" autocomplete="email" placeholder="example@example.com"><label for="cloudPassword">パスワード（6文字以上）</label><input id="cloudPassword" type="password" autocomplete="current-password"><div class="toolbar"><button id="cloudLogin">ログイン</button><button id="cloudSignup" class="secondary">新規登録</button></div>
+<button id="cloudForgotPassword" class="secondary" type="button">パスワードを忘れた場合（再設定メール）</button>
+<div class="muted">登録したメールアドレスを入力してから押してください。送信後、メールのリンクからこのサイトに戻ります。</div></div>
+<div id="cloudLoggedIn" class="hidden"><div id="cloudUser" class="muted"></div><div class="toolbar"><button id="cloudUpload">この端末 → クラウド</button><button id="cloudDownload" class="secondary">クラウド → この端末</button></div><div class="toolbar"><button id="cloudCheck" class="secondary">更新を確認</button><button id="cloudLogout" class="secondary">ログアウト</button></div>
+<details id="cloudChangePassword"><summary>ログイン中のパスワード変更</summary><div class="stack" style="margin-top:10px">
+<label for="cloudChangeNew">新しいパスワード（6文字以上）</label><input id="cloudChangeNew" type="password" autocomplete="new-password" minlength="6">
+<label for="cloudChangeConfirm">新しいパスワード（確認）</label><input id="cloudChangeConfirm" type="password" autocomplete="new-password" minlength="6">
+<button id="cloudChangeSubmit" type="button">パスワードを変更する</button>
+<div class="muted">安全のため、12文字以上の長いパスワードを推奨します。設定によっては再認証が必要です。</div></div></details><div class="muted">同期後の変更は自動送信します（オンライン時）。別端末の変更は画面復帰時などに確認します。同時編集時は競合として停止します。</div></div>
+<div class="panel hidden" id="cloudRecoveryPanel" style="border:2px solid #79b5ff" aria-live="polite"><strong>パスワード再設定</strong>
+<p class="muted">再設定メールのリンクを開いた方はこちらで新しいパスワードを登録します。曲や楽譜は削除されません。</p>
+<div class="stack"><label for="cloudRecoverNew">新しいパスワード（6文字以上）</label><input id="cloudRecoverNew" type="password" autocomplete="new-password" minlength="6">
+<label for="cloudRecoverConfirm">新しいパスワード（確認）</label><input id="cloudRecoverConfirm" type="password" autocomplete="new-password" minlength="6">
+<button id="cloudRecoverSubmit" type="button">新しいパスワードを登録</button>
+<div id="cloudRecoveryStatus" class="cloud-status" role="status"></div></div></div>
 <div class="cloud-status" id="cloudState" role="status">接続先未設定：ローカル保存のみ</div>
 </div></details><button id="newBtn">＋ 新しい曲</button><input id="search" placeholder="曲名・アーティストを検索" aria-label="検索"><div id="songs"></div><div class="notice">データは端末内に保存されます。クラウド同期を設定すると他端末へ共有できます。同期とは別に「バックアップ保存」を定期的に行ってください。PDF表示はブラウザ内蔵機能を使用します。</div><div id="status" role="status"></div><details id="restoreDiag" class="notice" style="display:none"><summary>復元診断</summary><pre id="restoreLog" style="white-space:pre-wrap;word-break:break-word;margin:8px 0 0"></pre></details></div></aside>
 <section><div id="empty" class="panel">左の「＋ 新しい曲」から曲を登録してください。画像とPDFを複数登録できます。</div><div id="editor" class="hidden"><div class="panel stack"><div class="row"><div><label for="title">曲名 *</label><input id="title" maxlength="200"></div><div><label for="artist">アーティスト</label><input id="artist" maxlength="200"></div></div><div><label for="youtube">YouTube動画URL（任意）</label><input id="youtube" type="url" placeholder="https://www.youtube.com/watch?v=..."></div><div><label for="notes">メモ（カポ・チューニング等）</label><textarea id="notes" rows="2"></textarea></div><div class="toolbar"><button id="saveBtn">曲情報を保存</button><button id="deleteBtn" class="danger">曲を削除</button><a id="youtubeLink" class="hidden" target="_blank" rel="noopener noreferrer">元動画を開く</a></div></div>
@@ -497,6 +510,42 @@ $('modeLong').onclick=()=>setViewMode('long');setViewMode('fixed');await list();
 const CLOUD_BUCKET='guitar-sync';
 let cloudClient=null,cloudUser=null,cloudBase=null,cloudBusy=false,cloudTimer=null,cloudDirty=false,cloudRestoring=false,cloudConflict=false;
 let cloudLastCheck=0;
+// リカバリー URL は SDK による URL クリーンアップ前に判定する。
+const recoveryUrlAtLoad = /(?:[?#&])type=recovery(?:[&#]|$)/.test(window.location.href);
+let cloudRecoveryMode = recoveryUrlAtLoad;
+function showRecoveryForm(messageText=''){
+  cloudRecoveryMode=true;
+  $('cloudPanel').open=true;
+  $('cloudRecoveryPanel').classList.remove('hidden');
+  $('cloudRecoveryStatus').textContent=messageText || '新しいパスワードを入力してください。';
+  $('cloudRecoverNew').focus();
+}
+function clearRecoveryForm(){
+  cloudRecoveryMode=false;
+  $('cloudRecoveryPanel').classList.add('hidden');
+  $('cloudRecoverNew').value='';$('cloudRecoverConfirm').value='';
+}
+function validatedPassword(newId,confirmId){
+  const value=$(newId).value;
+  if(value.length<6)throw Error('パスワードは6文字以上にしてください');
+  if(value!==$(confirmId).value)throw Error('確認用パスワードと一致しません');
+  return value;
+}
+async function performPasswordUpdate(newId,confirmId,submitId,recovery=false){
+  if(!cloudClient)throw Error('Supabaseの接続設定が必要です');
+  const password=validatedPassword(newId,confirmId);
+  const button=$(submitId);button.disabled=true;
+  try{
+    const {data:{session},error:sessionError}=await cloudClient.auth.getSession();
+    if(sessionError||!session)throw Error('認証セッションがありません。再設定メールをもう一度発行してリンクを開いてください');
+    const {error}=await cloudClient.auth.updateUser({password});
+    if(error)throw error;
+    $(newId).value='';$(confirmId).value='';
+    if(recovery){clearRecoveryForm();cloudNotice('パスワード再設定完了。新しいパスワードでログインできます。');}
+    else cloudNotice('パスワードを変更しました。次回から新しいパスワードを使用してください。');
+    alert(recovery?'新しいパスワードを登録しました。PCでも新しいパスワードでログインしてください。':'パスワードを変更しました。');
+  }finally{button.disabled=false}
+}
 function cloudNotice(s){$('cloudState').textContent=s}
 function cloudConfig(){return {url:localStorage.getItem('guitar_sb_url')||'',key:localStorage.getItem('guitar_sb_key')||''}}
 function cloudBaseKey(){return 'guitar_cloud_revision_'+(cloudUser?.id||'none')}
@@ -536,7 +585,11 @@ async function cloudRefreshSession(){
   cloudBase=cloudUser?(localStorage.getItem(cloudBaseKey())||null):null;
   cloudDirty=cloudUser?localStorage.getItem(cloudDirtyKey())==='1':false;
   setCloudLoginUi(!!cloudUser);
-  if(cloudUser){cloudNotice('接続済み。更新を確認してください。');if(cloudDirty)await autoUploadCloud();else await checkCloudUpdates(true)}
+  if(cloudUser){
+    if(cloudRecoveryMode){showRecoveryForm('認証を確認しました。新しいパスワードを設定してください。');return}
+    cloudNotice('接続済み。更新を確認してください。');
+    if(cloudDirty)await autoUploadCloud();else await checkCloudUpdates(true)
+  }
   else cloudNotice('未ログイン：端末内に保存します');
 }
 async function initCloud(){
@@ -545,7 +598,16 @@ async function initCloud(){
   if(!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(cfg.url)){cloudNotice('Project URLの形式を確認してください');return}
   if(!window.supabase?.createClient){cloudNotice('クラウド用ライブラリを読めません。ネット接続を確認してください');return}
   try{cloudClient=window.supabase.createClient(cfg.url.replace(/\/$/,''),cfg.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    // PASSWORD_RECOVERY イベントはリンクによるセッション確立時に発火する。
+    cloudClient.auth.onAuthStateChange((event,session)=>{
+      if(event==='PASSWORD_RECOVERY'){
+        showRecoveryForm('メール認証が完了しました。新しいパスワードを入力してください。');
+      }
+    });
     await cloudRefreshSession();
+    if(recoveryUrlAtLoad && !cloudUser){
+      cloudNotice('再設定リンクの認証に失敗した可能性があります。メールのリンクを確認してください。');
+    }
   }catch(e){cloudNotice('接続設定エラー: '+e.message)}
 }
 async function uploadCloud({force=false,automatic=false}={}){
@@ -625,6 +687,30 @@ $('cloudSignup').onclick=async()=>{
   if(error)return alert('登録失敗: '+error.message);
   alert(data.session?'登録できました。ログイン状態を確認します':'登録を受け付けました。届いた確認メールのリンクを開いてからログインしてください。');
   $('cloudPassword').value='';await cloudRefreshSession()
+};
+$('cloudForgotPassword').onclick=async()=>{
+  if(!cloudClient)return alert('Supabaseの接続先を設定してページを再読み込みしてください');
+  const email=$('cloudEmail').value.trim();
+  if(!email||!$('cloudEmail').checkValidity())return alert('登録したメールアドレスを入力してください');
+  const button=$('cloudForgotPassword');button.disabled=true;
+  try{
+    // GitHub Pages の現在の公開 URL に戻す。ハッシュ内のログイントークンは SDK が処理する。
+    const redirectTo=window.location.origin+window.location.pathname;
+    if(!redirectTo.startsWith('https://'))throw Error('公開済みのGitHub Pages (https) から操作してください');
+    const {error}=await cloudClient.auth.resetPasswordForEmail(email,{redirectTo});
+    if(error)throw error;
+    cloudNotice('再設定メールをリクエストしました。受信箱・迷惑メールを確認してください。');
+    alert('再設定メールの送信をリクエストしました。メール内のリンクを開き、新しいパスワードを登録してください。');
+  }catch(e){alert('再設定メール送信失敗: '+e.message+(String(e.message).includes('rate limit')?'\n送信回数制限に達しています。時間を置いて再試行してください。':''))}
+  finally{button.disabled=false}
+};
+$('cloudRecoverSubmit').onclick=async()=>{
+  try{await performPasswordUpdate('cloudRecoverNew','cloudRecoverConfirm','cloudRecoverSubmit',true)}
+  catch(e){$('cloudRecoveryStatus').textContent='設定できません: '+e.message;alert('パスワード再設定失敗: '+e.message)}
+};
+$('cloudChangeSubmit').onclick=async()=>{
+  try{await performPasswordUpdate('cloudChangeNew','cloudChangeConfirm','cloudChangeSubmit',false)}
+  catch(e){alert('パスワード変更失敗: '+e.message)}
 };
 $('cloudLogout').onclick=async()=>{
   if(!cloudClient)return;
